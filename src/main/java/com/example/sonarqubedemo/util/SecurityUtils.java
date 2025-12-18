@@ -4,8 +4,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * SecurityUtils - FIXED VERSION
@@ -20,7 +18,6 @@ import org.slf4j.LoggerFactory;
  */
 public class SecurityUtils {
 
-    private static final Logger logger = LoggerFactory.getLogger(SecurityUtils.class);
     private static final SecureRandom secureRandom = new SecureRandom();
 
     // Private constructor to prevent instantiation
@@ -53,8 +50,7 @@ public class SecurityUtils {
 
             return Base64.getEncoder().encodeToString(combined);
         } catch (NoSuchAlgorithmException e) {
-            logger.error("SHA-256 algorithm not available", e);
-            throw new SecurityException("Unable to hash password", e);
+            throw new SecurityException("Unable to hash password: SHA-256 algorithm not available", e);
         }
     }
 
@@ -85,7 +81,7 @@ public class SecurityUtils {
         return email.contains("@") &&
                 email.contains(".") &&
                 email.length() >= 5 &&
-                email.indexOf("@") > 0 &&
+                email.indexOf("@") >= 1 &&
                 email.indexOf("@") < email.length() - 1;
     }
 

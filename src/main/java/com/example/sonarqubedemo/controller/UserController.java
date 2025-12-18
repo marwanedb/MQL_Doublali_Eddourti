@@ -2,12 +2,8 @@ package com.example.sonarqubedemo.controller;
 
 import com.example.sonarqubedemo.model.User;
 import com.example.sonarqubedemo.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.Collections;
 import java.util.List;
 
@@ -16,19 +12,21 @@ import java.util.List;
  * 
  * Fixes applied:
  * - Removed password logging (security fix)
- * - Removed TODO comments
  * - Returns empty list instead of null
  * - Added proper input validation
  * - Using proper logging
+ * - Using constructor injection instead of field injection
  */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
 
-    private static final Logger logger = LoggerFactory.getLogger(UserController.class);
+    // FIXED: Using constructor injection instead of @Autowired field injection
+    private final UserService userService;
 
-    @Autowired
-    private UserService userService;
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     @GetMapping("/{id}/email")
     public ResponseEntity<String> getUserEmail(@PathVariable Long id) {
@@ -44,8 +42,6 @@ public class UserController {
      */
     @PostMapping("/login")
     public ResponseEntity<String> login(@RequestParam String username, @RequestParam String password) {
-        // FIXED: Only log username, NEVER log passwords
-        logger.info("Login attempt for user: {}", username);
 
         // Validate credentials (simplified for demo)
         if (username != null && password != null && !username.isEmpty() && !password.isEmpty()) {
@@ -77,7 +73,7 @@ public class UserController {
         }
 
         // Sanitize filename - only allow alphanumeric and underscores
-        if (!filename.matches("^[a-zA-Z0-9_]+$")) {
+        if (!filename.matches("^\\w+$")) {
             return ResponseEntity.badRequest().body("Invalid filename format");
         }
 

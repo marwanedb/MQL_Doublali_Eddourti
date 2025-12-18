@@ -2,8 +2,6 @@ package com.example.sonarqubedemo.service;
 
 import com.example.sonarqubedemo.model.User;
 import com.example.sonarqubedemo.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +23,7 @@ import java.util.Optional;
  * - Added proper exception handling
  * - Replaced magic numbers with named constants
  * - Removed unused parameters
+ * - Using constructor injection instead of field injection
  */
 @Service
 public class UserService {
@@ -37,15 +36,12 @@ public class UserService {
     private static final double LEVEL_3_DISCOUNT = 0.85; // 15% discount
     private static final double LEVEL_4_DISCOUNT = 0.75; // 25% discount
 
-    // FIXED: Credentials loaded from environment/config instead of hardcoded
-    @Value("${app.db.username:default_user}")
-    private String dbUser;
+    // FIXED: Using constructor injection instead of @Autowired field injection
+    private final UserRepository userRepository;
 
-    @Value("${app.db.password:}")
-    private String dbPassword;
-
-    @Autowired
-    private UserRepository userRepository;
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     /**
      * FIXED: Added null check to prevent NullPointerException
@@ -55,7 +51,7 @@ public class UserService {
         if (userOptional.isPresent()) {
             return userOptional.get().getEmail();
         }
-        return null; // Or throw a custom exception
+        return null;
     }
 
     /**
@@ -125,14 +121,15 @@ public class UserService {
 
         // Safe backup implementation using application-level export
         List<User> users = userRepository.findAll();
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename + ".backup"))) {
+        String backupFilename = filename + ".backup";
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(backupFilename))) {
             for (User user : users) {
                 writer.write(String.format("%d,%s,%s%n",
                         user.getId(),
                         user.getUsername(),
                         user.getEmail()));
             }
-            logger.info("Database backup created: {}", filename);
+            logger.info("Database backup created: {}", backupFilename);
         } catch (IOException e) {
             logger.error("Backup failed: {}", e.getMessage(), e);
         }
@@ -143,7 +140,7 @@ public class UserService {
      */
     public boolean checkUsername(String username) {
         String expected = "admin";
-        return expected.equals(username); // FIXED: Proper string comparison
+        return expected.equals(username);
     }
 
     /**
@@ -171,7 +168,7 @@ public class UserService {
      */
     public User getFirstUser(User[] users) {
         if (users == null || users.length == 0) {
-            return null; // Safe return instead of ArrayIndexOutOfBoundsException
+            return null;
         }
         return users[0];
     }
@@ -184,7 +181,7 @@ public class UserService {
             return userRepository.findAll();
         } catch (Exception e) {
             logger.error("Error fetching users: {}", e.getMessage(), e);
-            return Collections.emptyList(); // Return empty list, not null
+            return Collections.emptyList();
         }
     }
 }
